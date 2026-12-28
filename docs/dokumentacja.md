@@ -10,7 +10,7 @@
 
 | Element zgłoszenia | Adres URL / Wartość |
 | --- | --- |
-| **Aplikacja webowa (SPA + API, HTTPS)** | `https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net` |
+| **Aplikacja webowa** | `https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net` |
 | **Interaktywna dokumentacja Swagger UI** | `https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net/docs` |
 | **Adres bazowy interfejsu API** | `https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net/api` |
 | **Repozytorium kodu źródłowego (GitHub)** | `https://github.com/tyren234/peony` |
@@ -30,7 +30,7 @@ Aplikacja działa całodobowo na platformie **Azure App Service** (region *Swede
 * Konto jest automatycznie tworzone przy pierwszym starcie serwera z konfiguracji (plik `.env` / `.env.example`).
 * **Uprawnienia:** zarządzanie seriami pomiarowymi (F8: tworzenie, zmiana nazwy/przedziału/wyglądu, usuwanie kaskadowe), rejestracja czujników z jednorazowym kluczem API i wyrejestrowywanie ich (F12), zmiana własnego hasła (F8).
 * **Sesja:** logowanie zwraca Bearer token o ważności 24 h zapisywany w bazie. Wylogowanie (`POST /api/auth/logout`) trwale usuwa token z bazy (unieważnienie sesji).
-* **Ochrona ról (F3):** użytkownik niezalogowany (czytelnik) ma wyłącznie dostęp do odczytu telemetrii. Wyników pomiarów nie może dodać, zmodyfikować ani usunąć żaden użytkownik – nie ma do tego żadnych operacji API ani elementów interfejsu.
+* **Ochrona ról (F3):** użytkownik niezalogowany ma dostęp wyłącznie do odczytu. Nie może modyfikować, tworzyć ani usuwać serii ani czujników.
 
 ---
 
@@ -39,7 +39,7 @@ Aplikacja działa całodobowo na platformie **Azure App Service** (region *Swede
 ### 3.1. Wymagania środowiskowe
 
 * **System operacyjny:** Linux, macOS lub Windows (WSL2)
-* **Python:** 3.11 lub nowszy (CI weryfikuje na macierzy 3.11, 3.12, 3.14)
+* **Python:** 3.11 lub nowszy
 * **Node.js:** 20+ z `npm` (CI: Node.js 20)
 
 ### 3.2. Szybkie uruchomienie ([`./run.sh`](../run.sh))
@@ -71,7 +71,7 @@ Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, 
 
 ### 3.3. Generator danych (emulator czujnika, F13 / T11)
 
-Narzędzie w [generator/cli.py](../generator/cli.py) komunikuje się z serwerem **wyłącznie** przez HTTP `POST /api/measurements` z nagłówkiem `X-API-Key` (bezpośredni zapis do bazy jest niedopuszczalny, T11). Klucz API czujnika podaje się parametrem `--key` albo zmienną środowiskową `SENSOR_API_KEY` – **nie jest zapisany na stałe w kodzie**.
+Narzędzie w [generator/cli.py](../generator/cli.py) wysyła pomiary do `POST /api/measurements` z nagłówkiem `X-API-Key` (bezpośredni zapis do bazy jest niedopuszczalny, T11). Klucz API czujnika podaje się parametrem `--key` albo zmienną środowiskową `SENSOR_API_KEY` – **nie jest zapisany na stałe w kodzie**.
 
 ```bash
 # Pomiary na żywo (sinusoida, jeden pomiar co 2 sekundy):
@@ -99,17 +99,16 @@ Gdy serwer odrzuci pomiar (np. `422` za przekroczenie przedziału serii lub `401
 
 ### 3.4. Wybór technologii i jego uzasadnienie (T1–T2, T4)
 
-* **FastAPI (Python)** – asynchroniczne I/O, automatyczna dokumentacja OpenAPI 3.1 (Swagger UI na `/docs`), natywna obsługa WebSocket; mniejsza powierzchnia błędów niż ręczne API.
+* **FastAPI (Python)** – asynchroniczne I/O, automatyczna dokumentacja OpenAPI 3.1 (Swagger UI na `/docs`), natywna obsługa WebSocket oraz mniejsza powierzchnia błędów niż ręczne API.
 * **SQLAlchemy 2.0** – pełny ORM, dzięki czemu wszystkie zapytania są parametryzowane i nie ma sklejania SQL z danymi użytkownika (T5, pkt 2).
-* **SQLite** – relacyjna baza plikowa bez zewnętrznej infrastruktury (wymagana przez T4 dopuszczalna opcja); przy skali projektu wystarczająca wydajność, a indeks kompozytowy `(series_id, timestamp)` gwarantuje szybkie zapytania zakresowe.
-* **React 19 + TypeScript + Vite** – SPA z bezpieczeństwem typów w czasie kompilacji; układ responsywny (F9/F10) na Flexbox/Grid i zapytaniach medialnych, od 360 px.
-* **Wykres SVG pisany własnoręcznie** – brak ciężkiej biblioteki wykresów; pełna kontrola nad dostępnością (serie rozróżnione kolorem **i** kształtem punktu, T6).
+* **SQLite** – relacyjna baza plikowa bez zewnętrznej infrastruktury (dopuszczalna opcja T4). Przy skali projektu wystarczająca jest jej wydajność, a indeks kompozytowy `(series_id, timestamp)` gwarantuje szybkie zapytania zakresowe.
+* **React 19 + TypeScript + Vite** – SPA z bezpieczeństwem typów w czasie kompilacji. Układ responsywny (F9/F10) na Flexbox/Grid i zapytaniach medialnych, od 360 px.
 
 ---
 
 ## 4. Diagram ERD i Struktura Bazy Danych (T4, B4)
 
-System wykorzystuje relacyjną bazę **SQLite** (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik [waterdeep.db](../waterdeep.db)); strukturę tabel tworzy automatycznie ORM przy starcie aplikacji (SQLAlchemy `create_all`), a równoważny skrypt DDL stanowi [docs/schema.sql](schema.sql) (dane przykładowe wprowadza wyłącznie generator przez API).
+System wykorzystuje relacyjną bazę **SQLite** (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik [waterdeep.db](../waterdeep.db)). Strukturę tabel tworzy automatycznie ORM przy starcie aplikacji (SQLAlchemy `create_all`), a odpowiadający mu skrypt DDL stanowi [docs/schema.sql](schema.sql) (dane przykładowe wprowadza wyłącznie generator przez API).
 
 ```mermaid
 erDiagram
@@ -159,11 +158,11 @@ erDiagram
 
 **Opis tabel i relacji:**
 
-1. **`users`** – konta administratorów; hasło wyłącznie jako skrót **Argon2id**.
-2. **`user_tokens`** – aktywne sesje Bearer (ważność 24 h), relacja `ON DELETE CASCADE` z kontem; wylogowanie trwale usuwa token.
-3. **`series`** – serie pomiarowe z ograniczeniem `CHECK (min_value < max_value)`; usunięcie serii kaskadowo usuwa jej czujniki i pomiary.
-4. **`sensors`** – zarejestrowane czujniki przypisane do serii (`ON DELETE CASCADE`); klucz API przechowywany jest **wyłącznie jako skrót SHA-256** (64 znaki hex).
-5. **`measurements`** – niezmiennicze odczyty telemetryczne; wyrejestrowanie czujnika zachowuje jego pomiary (`sensor_id → NULL`, `ON DELETE SET NULL`), usunięcie serii usuwa je kaskadowo.
+1. **`users`** – konta administratorów. Hasło przechowywane jest wyłącznie jako skrót **Argon2id**.
+2. **`user_tokens`** – aktywne sesje Bearer (ważność 24 h), powiązane relacją `ON DELETE CASCADE` z kontem. Wylogowanie trwale usuwa token.
+3. **`series`** – serie pomiarowe. Ograniczenie `min_value < max_value` egzekwowane jest **w aplikacji** (odrzucenie `422` przy tworzeniu/edycji oraz `409 Conflict`, gdy nowy przedział wykluczyłby już zapisane pomiary), a w skrypcie DDL `docs/schema.sql` zadeklarowane dodatkowo jako `CHECK (min_value < max_value)`. Usunięcie serii kaskadowo usuwa jej czujniki i pomiary.
+4. **`sensors`** – zarejestrowane czujniki przypisane do serii (`ON DELETE CASCADE`). Klucz API przechowywany jest **wyłącznie jako skrót SHA-256** (64 znaki hex).
+5. **`measurements`** – niezmiennicze odczyty telemetryczne. Wyrejestrowanie czujnika zachowuje jego pomiary (`sensor_id → NULL`, `ON DELETE SET NULL`), a usunięcie serii usuwa je kaskadowo.
 6. **Indeksy wydajnościowe:** `ix_measurements_series_timestamp ON measurements(series_id, timestamp)` (kluczowy dla zapytań `GET /api/measurements?series=…&from=…&to=…`), `ix_measurements_timestamp`, `ix_sensors_api_key_hash` (autoryzacja `X-API-Key`), `ix_user_tokens_token` (weryfikacja sesji).
 
 ---
@@ -174,19 +173,20 @@ erDiagram
 
 * **Przed czym chroni:** przed wyciekiem haseł w razie nieautoryzowanego odczytu bazy danych (T5, pkt 1).
 * **Dodatkowa ochrona:** przy logowaniu się nieistniejącym loginem serwer wykonuje weryfikację hasła wobec stałego "pozornego" skrótu (`verify_dummy_password`), co ujednolica czas odpowiedzi i uniemożliwia wyliczanie istniejących kont przez sprawdzanie krótszego czasu odpowiedzi.
+* **Gdzie w kodzie:** `backend/app/security.py` (funkcje `hash_password`, `verify_password`, `verify_dummy_password`) oraz `backend/app/routers/auth.py`.
 
 ### 5.2. Klucze API Czujników: Jednorazowy Podgląd i Haszowanie SHA-256
 
 * **Przed czym chroni:** przed przejęciem tożsamości czujnika i fałszowaniem w razie nieautoryzowanego odczytu bazy danych.
 * **Zasada działania:** przy rejestracji czujnika generowany jest kryptograficznie losowy klucz `secrets.token_urlsafe(32)`. Klucz jest wyświetlany administratorowi **dokładnie jeden raz**. W bazie zapisywany jest wyłącznie skrót **SHA-256**. Przy każdym pomiarze serwer haszuje otrzymany nagłówek `X-API-Key` i porównuje jego skrót z bazą.
+* **Gdzie w kodzie:** `backend/app/security.py` (funkcje `generate_api_key`, `hash_api_key`), `backend/app/routers/sensors.py` (rejestracja) oraz `backend/app/routers/measurements.py` (weryfikacja `X-API-Key`).
 
 ---
 
 ## 6. Rozszerzenia Kontraktu API
 
-1. **Transmisja na żywo przez WebSocket (`/ws/telemetry`, punkt dodatkowe +3):** przy każdym poprawnym zapisie `POST /api/measurements` serwer asynchronicznie rozsyła pomiar do połączonych klientów; wykres i tabela aktualizują się natychmiast bez odpytywania serwera.
-2. **Globalny nagłówek `Content-Security-Policy`** (oraz `X-Content-Type-Options: nosniff`): `default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' ws: wss: https:; font-src 'self' data: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` – ochrona przed XSS i clickjackingiem (domena `cdn.jsdelivr.net` wymagana wyłącznie dla Swagger UI pod `/docs`).
-3. **CI w GitHub Actions (punkt dodatkowe +2):** trójstopniowy pipeline uruchamiany przy push/PR – testy Pytest na macierzy Python 3.11/3.12/3.14, kompilacja i typecheck frontendu (Node 20), weryfikacja wdrożenia oficjalnymi testami kontraktu [zai-tests.mjs](zai-tests.mjs) (etap E1).
+1. **Transmisja na żywo przez WebSocket (`/ws/telemetry`, punkt dodatkowe +3):** przy każdym poprawnym zapisie `POST /api/measurements` serwer asynchronicznie rozsyła pomiar do połączonych klientów. Wykres i tabela aktualizują się natychmiast bez odpytywania serwera.
+2. **CI w GitHub Actions (punkt dodatkowe +2):** trójstopniowy pipeline uruchamiany przy push/PR – testy Pytest na macierzy Python 3.11/3.12/3.14, kompilacja i typecheck frontendu (Node 20), weryfikacja wdrożenia oficjalnymi testami kontraktu [zai-tests.mjs](zai-tests.mjs) (etap E1).
 
 ---
 
@@ -199,4 +199,5 @@ Zgodnie z zasadami realizacji projektu ZAI 26Z:
   1. Konsultacja architektury modułowej FastAPI oraz modeli bazodanowych SQLAlchemy.
   2. Generowanie przypadków testowych w Pytest (obsługa błędów RFC 9457, walidacja granic przedziałów serii).
   3. Audyt kryteriów dostępności WCAG 2.2 AA (rozróżnianie serii kształtami geometrycznymi, obsługa klawiatury, kontrast kolorów).
-* **Oświadczenie:** cały oddany kod, konfiguracja oraz dokumentacja zostały przeze mnie zweryfikowane, przetestowane i wdrożone; ponoszę pełną odpowiedzialność za działanie i bezpieczeństwo aplikacji.
+  4. Pomoc w pisaniu i redakcji dokumentacji projektu (treść, weryfikacja zgodności z kodem i specyfikacją, przygotowanie pliku PDF).
+* **Oświadczenie:** cały oddany kod, konfiguracja oraz dokumentacja zostały przeze mnie zweryfikowane, przetestowane i wdrożone. Ponoszę pełną odpowiedzialność za działanie i bezpieczeństwo aplikacji.
