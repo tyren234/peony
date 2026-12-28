@@ -29,7 +29,7 @@ Aplikacja działa całodobowo na platformie **Azure App Service** (region *Swede
 
 * Konto jest automatycznie tworzone przy pierwszym starcie serwera z konfiguracji (plik `.env` / `.env.example`).
 * **Uprawnienia:** zarządzanie seriami pomiarowymi (F8: tworzenie, zmiana nazwy/przedziału/wyglądu, usuwanie kaskadowe), rejestracja czujników z jednorazowym kluczem API i wyrejestrowywanie ich (F12), zmiana własnego hasła (F8).
-* **Sesja:** logowanie zwraca Bearer token o ważności 24 h zapisywany w bazie; wylogowanie (`POST /api/auth/logout`) trwale usuwa token z bazy (unieważnienie sesji).
+* **Sesja:** logowanie zwraca Bearer token o ważności 24 h zapisywany w bazie. Wylogowanie (`POST /api/auth/logout`) trwale usuwa token z bazy (unieważnienie sesji).
 * **Ochrona ról (F3):** użytkownik niezalogowany (czytelnik) ma wyłącznie dostęp do odczytu telemetrii. Wyników pomiarów nie może dodać, zmodyfikować ani usunąć żaden użytkownik – nie ma do tego żadnych operacji API ani elementów interfejsu.
 
 ---
@@ -172,15 +172,13 @@ erDiagram
 
 ### 5.1. Hasła haszowane Algorytmem Argon2id
 
-* **Gdzie w kodzie:** [backend/app/security.py](../backend/app/security.py) (funkcje `hash_password`, `verify_password`, `verify_dummy_password`) oraz [router logowania backend/app/routers/auth.py](../backend/app/routers/auth.py).
-* **Przed czym chroni:** przed atakami słownikowymi i siłowymi (w tym na klastrach GPU/ASIC) w przypadku wycieku bazy danych – Argon2id jest funkcją *memory-hard*, zwycięzcą Password Hashing Competition, odporną również na ataki kanałem czasowym.
-* **Dodatkowa ochrona:** przy logowaniu się nieistniejącym loginem serwer wykonuje weryfikację hasła wobec stałego skrótu „pozornego” (`verify_dummy_password`), co ujednolica czas odpowiedzi i uniemożliwia wyliczanie istniejących kont (user enumeration).
+* **Przed czym chroni:** przed wyciekiem haseł w razie nieautoryzowanego odczytu bazy danych (T5, pkt 1).
+* **Dodatkowa ochrona:** przy logowaniu się nieistniejącym loginem serwer wykonuje weryfikację hasła wobec stałego "pozornego" skrótu (`verify_dummy_password`), co ujednolica czas odpowiedzi i uniemożliwia wyliczanie istniejących kont przez sprawdzanie krótszego czasu odpowiedzi.
 
 ### 5.2. Klucze API Czujników: Jednorazowy Podgląd i Haszowanie SHA-256
 
-* **Gdzie w kodzie:** [backend/app/security.py](../backend/app/security.py) (funkcje `generate_api_key`, `hash_api_key`), [backend/app/routers/sensors.py](../backend/app/routers/sensors.py) oraz [backend/app/routers/measurements.py](../backend/app/routers/measurements.py).
-* **Przed czym chroni:** przed przejęciem tożsamości czujnika i fałszowaniem telemetrii miejskiej w razie nieautoryzowanego odczytu bazy danych.
-* **Zasada działania:** przy rejestracji czujnika generowany jest kryptograficznie losowy klucz `secrets.token_urlsafe(32)` (43 znaki, spełnia minimalne 32 znaki z T5). Klucz jest wyświetlany administratorowi **dokładnie jeden raz** (panel admina i odpowiedź `201 Created`). W bazie zapisywany jest wyłącznie skrót **SHA-256**; przy każdym pomiarze serwer haszuje otrzymany nagłówek `X-API-Key` i porównuje jego skrót z bazą.
+* **Przed czym chroni:** przed przejęciem tożsamości czujnika i fałszowaniem w razie nieautoryzowanego odczytu bazy danych.
+* **Zasada działania:** przy rejestracji czujnika generowany jest kryptograficznie losowy klucz `secrets.token_urlsafe(32)`. Klucz jest wyświetlany administratorowi **dokładnie jeden raz**. W bazie zapisywany jest wyłącznie skrót **SHA-256**. Przy każdym pomiarze serwer haszuje otrzymany nagłówek `X-API-Key` i porównuje jego skrót z bazą.
 
 ---
 
