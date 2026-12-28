@@ -70,7 +70,7 @@ Przechowuje konta administratorów systemu.
 
 ### 2. Tabela `user_tokens`
 Zarządza sesjami administratora i tokenami Bearer.
-* `token` – losowy token kryptograficzny (min. 48 bajtów losowych).
+* `token` – losowy token kryptograficzny `secrets.token_urlsafe(32)` (32 bajty entropii, 43 znaki URL-safe).
 * `user_id` – klucz obcy wskazujący na tabelę `users` (`ON DELETE CASCADE`).
 * `expires_at` – czas wygaśnięcia tokenu (domyślnie 24h).
 * Po wylogowaniu (`POST /api/auth/logout`) token jest bezpowrotnie usuwany z bazy danych.

@@ -147,9 +147,9 @@ def get_measurements(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_measurement(
-    measurement_input: MeasurementInput,
+    measurement_input: MeasurementInput, # value (float) i timestamp
     response: Response,
-    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"), # klucz sensora
     database_session: Session = Depends(get_db),
 ) -> Measurement:
     """Submit a telemetry measurement authenticating exclusively via sensor X-API-Key."""
@@ -161,7 +161,7 @@ async def create_measurement(
         )
 
     hashed_api_key = hash_api_key(x_api_key.strip())
-    found_sensor = (
+    found_sensor = ( # Znajdujemy sensor z tym kluczem api
         database_session.query(Sensor)
         .filter(Sensor.api_key_hash == hashed_api_key)
         .first()
@@ -173,7 +173,7 @@ async def create_measurement(
             detail="Invalid sensor API key.",
         )
 
-    target_series = (
+    target_series = ( # Znajdujemy serię danych dla tego sensora
         database_session.query(Series)
         .filter(Series.id == found_sensor.series_id)
         .first()

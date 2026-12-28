@@ -7,11 +7,6 @@
     @page {
       size: A4;
       margin: 15mm 15mm 15mm 15mm;
-      @bottom-right {
-        content: counter(page) " / " counter(pages);
-        font-size: 9pt;
-        color: #64748b;
-      }
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -78,6 +73,7 @@
       border: 1px solid #cbd5e1;
       padding: 6px 8px;
       text-align: left;
+      vertical-align: top;
     }
     th {
       background-color: #f1f5f9;
@@ -94,6 +90,7 @@
       color: #0f172a;
       padding: 1px 4px;
       border-radius: 3px;
+      word-break: break-all;
     }
     pre {
       background-color: #0f172a;
@@ -129,15 +126,6 @@
       border-radius: 4px;
       page-break-inside: avoid;
     }
-    .badge {
-      display: inline-block;
-      padding: 2px 6px;
-      font-size: 7.5pt;
-      font-weight: 600;
-      border-radius: 9999px;
-      background-color: #dbeafe;
-      color: #1e40af;
-    }
     .page-break {
       page-break-before: always;
     }
@@ -146,120 +134,188 @@
 <body>
 
   <h1>🏰 Waterdeep Watchtower – Dokumentacja Projektu</h1>
-  
+
   <div class="header-box">
-    <p><strong>Przedmiot:</strong> Zaawansowane Aplikacje Internetowe (ZAI 26Z) – Projekt końcowy (Etap E2)</p>
-    <p><strong>Temat:</strong> Punkt dowodzenia Straży Miejskiej Waterdeep – system IoT zbierania i wizualizacji telemetrii</p>
-    <p><strong>Stos technologiczny:</strong> Python 3.12 (FastAPI, SQLAlchemy 2.0, Pydantic v2, Argon2id) + React 19 (TypeScript, Vite, SVG Chart)</p>
-    <p><strong>Zgodność z normami:</strong> OpenAPI 3.1, RFC 9457 Problem Details, WCAG 2.2 AA (Lighthouse: 100/100), Richardson Level 2</p>
+    <p><strong>Przedmiot:</strong> Zaawansowane Aplikacje Internetowe (ZAI 26Z) – projekt końcowy (etap E2)</p>
+    <p><strong>Temat:</strong> Punkt dowodzenia Straży Miejskiej Waterdeep – system IoT zbierania i wizualizacji telemetrii miejskiej</p>
+    <p><strong>Stos technologiczny:</strong> Python (FastAPI, Pydantic v2, SQLAlchemy 2.0, Argon2id) + SQLite, React 19 (TypeScript, Vite), WebSocket</p>
+    <p><strong>Zgodność z normami:</strong> OpenAPI 3.1, RFC 9457 Problem Details, WCAG 2.2 AA, Richardson Level 2</p>
   </div>
 
-  <h2>1. Adres Wdrożonej Aplikacji i Repozytorium Git</h2>
+  <h2>1. Adres Wdrożonej Aplikacji i Repozytorium</h2>
   <table>
     <tr>
       <th style="width: 35%;">Element zgłoszenia</th>
       <th>Adres URL / Wartość</th>
     </tr>
     <tr>
-      <td><strong>Aplikacja webowa (SPA + API HTTPS)</strong></td>
-      <td><code>https://waterdeep-watchtower.onrender.com</code> <em>(lub podany adres serwera studenta)</em></td>
+      <td><strong>Aplikacja webowa (SPA + API, HTTPS)</strong></td>
+      <td><code>https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net</code></td>
     </tr>
     <tr>
       <td><strong>Interaktywna dokumentacja Swagger UI</strong></td>
-      <td><code>https://waterdeep-watchtower.onrender.com/docs</code></td>
+      <td><code>https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net/docs</code></td>
     </tr>
     <tr>
       <td><strong>Adres bazowy interfejsu API</strong></td>
-      <td><code>https://waterdeep-watchtower.onrender.com/api</code></td>
+      <td><code>https://waterdeep-watchtower-dvhshwbba8dvg4en.swedencentral-01.azurewebsites.net/api</code></td>
     </tr>
     <tr>
       <td><strong>Repozytorium kodu źródłowego (GitHub)</strong></td>
-      <td><code>https://github.com/twoj-login/waterdeep-watchtower</code></td>
+      <td><code>https://github.com/tyren234/peony</code></td>
     </tr>
     <tr>
-      <td><strong>Status ciągłej integracji (CI)</strong></td>
-      <td>GitHub Actions: <code>CI - Waterdeep Watchtower</code> (testy Pytest na Python 3.11/3.12, build frontendu, test kontraktu)</td>
+      <td><strong>Status ciągłej integracji (GitHub Actions)</strong></td>
+      <td><code>https://github.com/tyren234/peony/actions</code></td>
     </tr>
   </table>
+  <p>Aplikacja działa całodobowo na platformie <strong>Azure App Service</strong> (region <em>Sweden Central</em>) pod publicznym adresem HTTPS. <strong>Wdrożenie leży na studenckim koncie Azure (darmowy plan).</strong> W praktyce nie zaobserwowano usypiania instancji po bezczynności, jednak na darmowym planie po dłuższej przerwie pierwsze żądanie może być przetwarzane dłużej (kilkadziesiąt sekund) – wystarczy w takim razie odświeżyć stronę.</p>
 
   <h2>2. Dane Logowania Konta Administratora</h2>
-  <p>Do celów automatycznej i ręcznej weryfikacji w systemie skonfigurowano stałe testowe konto administratora:</p>
-  <ul>
-    <li><strong>Nazwa użytkownika (login):</strong> <code>admin</code></li>
-    <li><strong>Hasło dostępu:</strong> <code>HasloAdministratora123!</code></li>
-    <li><strong>Uprawnienia konta:</strong> Zarządzanie seriami pomiarowymi (tworzenie, edycja zakresów i kolorów, usuwanie kaskadowe), rejestracja sensorów IoT z jednorazowym kluczem API, wyrejestrowywanie sensorów oraz zmiana hasła administratora.</li>
-    <li><strong>Separacja ról (F3):</strong> Niezalogowany czytelnik ma wyłącznie wgląd w dane telemetryczne. Zgodnie z kontraktem żaden użytkownik nie ma możliwości dodawania, modyfikacji ani usuwania pomiarów z poziomu interfejsu (pomiary przyjmuje wyłącznie serwer od czujników uwierzytelnionych nagłówkiem <code>X-API-Key</code>).</li>
-  </ul>
-
-  <h2>3. Instrukcja Lokalnego Uruchomienia i Generatora Danych</h2>
-
-  <h3>3.1. Wymagania systemowe</h3>
-  <p>Do uruchomienia projektu wymagane są: <strong>Python 3.11+</strong> oraz <strong>Node.js 20+</strong> (z <code>npm</code>).</p>
-
-  <h3>3.2. Skrypt automatyczny (<code>./run.sh</code>)</h3>
-  <p>Repozytorium zawiera zintegrowany skrypt uruchomieniowy realizujący kompilację frontendu, automatyczną inicjalizację bazy danych oraz zasilenie danymi:</p>
-  <pre><code># 1. Główny start aplikacji (SPA + API pod http://localhost:8000, automatyczne zasilenie danymi jeśli pusta):
-./run.sh
-
-# 2. Tryb pracy na żywo (aplikacja + działający w tle emulator wysyłający pomiary co 30s):
-./run.sh --live
-
-# 3. Tryb z szyfrowaniem SSL (port 8443 z lokalnym certyfikatem pod testy bezpieczeństwa E2):
-./run.sh --https
-
-# 4. Tryb deweloperski (FastAPI na porcie 8000 + Vite dev server na porcie 5173 z hot-reloadem):
-./run.sh --dev</code></pre>
-
-  <h3>3.3. Generator danych telemetrycznych (Emulator czujnika F13 / T11)</h3>
-  <p>Narzędzie CLI <code>generator/cli.py</code> emuluje autonomiczne sensory IoT przesyłające pomiary przez API:</p>
-  <pre><code># Wysyłanie pomiarów na żywo co 30 sekund (fala sinusoidalna):
-python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --interval 30.0 --mode sine
-
-# Przygotowanie 20 pomiarów ze znacznikami czasu z przeszłości (krok co 15 minut):
-python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --count 20 --history --step-minutes 15</code></pre>
-  
   <table>
     <tr>
-      <th>Parametr CLI</th>
-      <th>Domyślna wartość</th>
-      <th>Opis działania</th>
+      <th style="width: 35%;">Pole</th>
+      <th>Wartość</th>
     </tr>
     <tr>
-      <td><code>--api &lt;URL&gt;</code></td>
-      <td><code>http://127.0.0.1:8000</code></td>
-      <td>Bazowy adres URL interfejsu API (obsługuje HTTP i HTTPS).</td>
+      <td><strong>Nazwa użytkownika (login)</strong></td>
+      <td><code>admin</code></td>
     </tr>
     <tr>
-      <td><code>--key &lt;KLUCZ&gt;</code></td>
-      <td><em>Wymagany</em></td>
-      <td>Tajny klucz API czujnika przesyłany w nagłówku <code>X-API-Key</code>.</td>
-    </tr>
-    <tr>
-      <td><code>--mode &lt;TRYB&gt;</code></td>
-      <td><code>sine</code></td>
-      <td>Tryb generowania: <code>sine</code> (sinusoida), <code>random</code> (losowy), <code>linear</code> (liniowy), <code>constant</code> (stały), <code>out-of-range</code> (celowe odrzucenie F4).</td>
-    </tr>
-    <tr>
-      <td><code>--interval &lt;SEK&gt;</code></td>
-      <td><code>30.0</code></td>
-      <td>Odstęp czasu w sekundach między odczytami w trybie na żywo.</td>
-    </tr>
-    <tr>
-      <td><code>--count &lt;LICZBA&gt;</code></td>
-      <td><code>20</code> (0 = pętla)</td>
-      <td>Liczba odczytów do wysłania (0 oznacza ciągłą pracę do naciśnięcia Ctrl+C).</td>
-    </tr>
-    <tr>
-      <td><code>--history</code></td>
-      <td>Wyłączony</td>
-      <td>Generowanie pomiarów wstecz od chwili obecnej z podanym krokiem minutowym.</td>
+      <td><strong>Hasło dostępu</strong></td>
+      <td><code>HasloAdministratora123!</code></td>
     </tr>
   </table>
+  <ul>
+    <li>Konto jest automatycznie tworzone przy pierwszym starcie serwera z konfiguracji (plik <code>.env</code> / <code>.env.example</code>).</li>
+    <li><strong>Uprawnienia:</strong> zarządzanie seriami pomiarowymi (F8: tworzenie, zmiana nazwy/przedziału/wyglądu, usuwanie kaskadowe), rejestracja czujników z jednorazowym kluczem API i wyrejestrowywanie ich (F12), zmiana własnego hasła (F8).</li>
+    <li><strong>Sesja:</strong> logowanie zwraca Bearer token o ważności 24 h zapisywany w bazie; wylogowanie (<code>POST /api/auth/logout</code>) trwale usuwa token z bazy (unieważnienie sesji).</li>
+    <li><strong>Ochrona ról (F3):</strong> użytkownik niezalogowany (czytelnik) ma wyłącznie dostęp do odczytu telemetrii. Wyników pomiarów nie może dodać, zmodyfikować ani usunąć żaden użytkownik – nie ma do tego żadnych operacji API ani elementów interfejsu.</li>
+  </ul>
 
   <div class="page-break"></div>
 
-  <h2>4. Diagram ERD i Struktura Relacyjnej Bazy Danych (T4, B4)</h2>
-  
+  <h2>3. Instrukcja Lokalnego Uruchomienia i Generatora Danych</h2>
+  <h3>3.1. Wymagania środowiskowe</h3>
+  <ul>
+    <li><strong>System operacyjny:</strong> Linux, macOS lub Windows (WSL2)</li>
+    <li><strong>Python:</strong> 3.11 lub nowszy (CI weryfikuje na macierzy 3.11, 3.12, 3.14)</li>
+    <li><strong>Node.js:</strong> 20+ z <code>npm</code> (CI: Node.js 20)</li>
+  </ul>
+
+  <h3>3.2. Szybkie uruchomienie (<code>./run.sh</code>)</h3>
+  <pre><code>git clone https://github.com/tyren234/peony.git
+cd peony
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env        # domyślnie: admin / HasloAdministratora123!
+./run.sh                    # kompletna aplikacja (SPA + API) pod http://localhost:8000</code></pre>
+  <table>
+    <tr>
+      <th style="width: 30%;">Polecenie</th>
+      <th>Opis</th>
+    </tr>
+    <tr>
+      <td><code>./run.sh</code></td>
+      <td>Buduje frontend (jeśli potrzeba) i startuje aplikację pod <code>http://localhost:8000</code></td>
+    </tr>
+    <tr>
+      <td><code>./run.sh --live</code></td>
+      <td>Dodatkowo w tle emulator czujnika przesyłający nowe pomiary co 30 s</td>
+    </tr>
+    <tr>
+      <td><code>./run.sh --dev</code></td>
+      <td>Tryb deweloperski: backend FastAPI <code>:8000</code> + Vite dev server <code>:5173</code> (hot-reload)</td>
+    </tr>
+    <tr>
+      <td><code>./run.sh --https</code></td>
+      <td>Lokalny SSL na porcie <code>8443</code> (pod testy bezpieczeństwa E2)</td>
+    </tr>
+    <tr>
+      <td><code>./run.sh --seed</code> / <code>--seed-only</code></td>
+      <td>(Ponowne) zasilenie bazy danymi przykładowymi / tylko zasilenie i koniec</td>
+    </tr>
+    <tr>
+      <td><code>./run.sh --generator</code></td>
+      <td>Emulator czujnika na żywo w osobnym terminalu</td>
+    </tr>
+  </table>
+  <p>Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, przed startem serwera zasila ją <strong>6 kanonicznymi seriami Waterdeep i 120 pomiarami przykładowymi (20 na serię) wyłącznie przez API</strong> (wymóg F11). Seeder jest idempotentny – ponowne uruchomienie nie duplikuje danych.</p>
+  <h3>3.3. Generator danych (emulator czujnika, F13 / T11)</h3>
+  <p>Narzędzie w <code>generator/cli.py</code> komunikuje się z serwerem <strong>wyłącznie</strong> przez HTTP <code>POST /api/measurements</code> z nagłówkiem <code>X-API-Key</code> (bezpośredni zapis do bazy jest niedopuszczalny, T11). Klucz API czujnika podaje się parametrem <code>--key</code> albo zmienną środowiskową <code>SENSOR_API_KEY</code> – <strong>nie jest zapisany na stałe w kodzie</strong>.</p>
+  <pre><code># Pomiary na żywo (sinusoida, jeden pomiar co 2 sekundy):
+python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --mode sine --interval 2
+
+# Wczytanie historii z przeszłości (20 pomiarów w krokach 15 minut):
+python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --count 20 --history --step-minutes 15</code></pre>
+  <table>
+    <tr>
+      <th style="width: 24%;">Parametr</th>
+      <th>Opis</th>
+      <th style="width: 22%;">Domyślnie</th>
+    </tr>
+    <tr>
+      <td><code>--api</code></td>
+      <td>adres bazowy interfejsu API</td>
+      <td><code>http://127.0.0.1:8000</code> (zmienna <code>API_URL</code>)</td>
+    </tr>
+    <tr>
+      <td><code>--key</code></td>
+      <td>klucz API czujnika (nagłówek <code>X-API-Key</code>)</td>
+      <td>– (zmienna <code>SENSOR_API_KEY</code>)</td>
+    </tr>
+    <tr>
+      <td><code>--mode</code></td>
+      <td>profil generowania wartości: <code>sine</code>, <code>random</code>, <code>linear</code>, <code>linear_down</code>, <code>constant</code>, <code>out-of-range</code> (celowe przekroczenie zakresu – demo walidacji F4)</td>
+      <td><code>sine</code></td>
+    </tr>
+    <tr>
+      <td><code>--min-value</code> / <code>--max-value</code></td>
+      <td>zakres generowanych liczb</td>
+      <td><code>0.0</code> / <code>100.0</code></td>
+    </tr>
+    <tr>
+      <td><code>--constant-value</code></td>
+      <td>stała wartość w trybie <code>constant</code></td>
+      <td><code>50.0</code></td>
+    </tr>
+    <tr>
+      <td><code>--count</code></td>
+      <td>liczba pomiarów (<code>0</code> = pętla nieskończona)</td>
+      <td><code>20</code></td>
+    </tr>
+    <tr>
+      <td><code>--interval</code></td>
+      <td>odstęp między pomiarami na żywo [s]</td>
+      <td><code>2.0</code></td>
+    </tr>
+    <tr>
+      <td><code>--history</code></td>
+      <td>pomiary ze znacznikami czasu z przeszłości</td>
+      <td>wyłączony</td>
+    </tr>
+    <tr>
+      <td><code>--step-minutes</code></td>
+      <td>krok czasowy pomiarów historycznych [min]</td>
+      <td><code>15.0</code></td>
+    </tr>
+  </table>
+  <p>Gdy serwer odrzuci pomiar (np. <code>422</code> za przekroczenie przedziału serii lub <code>401</code> za nieprawidłowy klucz), CLI wypisuje w logu czytelny komunikat z pola <code>detail</code> standardu RFC 9457 (F4).</p>
+
+  <h3>3.4. Wybór technologii i jego uzasadnienie (T1–T2, T4)</h3>
+  <ul>
+    <li><strong>FastAPI (Python)</strong> – asynchroniczne I/O, automatyczna dokumentacja OpenAPI 3.1 (Swagger UI na <code>/docs</code>), natywna obsługa WebSocket.</li>
+    <li><strong>SQLAlchemy 2.0</strong> – pełny ORM, dzięki czemu wszystkie zapytania są parametryzowane i nie ma sklejania SQL z danymi użytkownika (T5, pkt 2).</li>
+    <li><strong>SQLite</strong> – relacyjna baza plikowa bez zewnętrznej infrastruktury (dopuszczalna opcja T4); przy skali projektu wystarczająca wydajność, a indeks kompozytowy <code>(series_id, timestamp)</code> gwarantuje szybkie zapytania zakresowe.</li>
+    <li><strong>React 19 + TypeScript + Vite</strong> – SPA z bezpieczeństwem typów w czasie kompilacji; układ responsywny (F9/F10) na Flexbox/Grid i zapytaniach medialnych, od 360 px.</li>
+    <li><strong>Wykres SVG pisany własnoręcznie</strong> – brak ciężkiej biblioteki wykresów; pełna kontrola nad dostępnością (serie rozróżnione kolorem <strong>i</strong> kształtem punktu, T6).</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2>4. Diagram ERD i Struktura Bazy Danych (T4, B4)</h2>
+  <p>System wykorzystuje relacyjną bazę <strong>SQLite</strong> (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik <code>waterdeep.db</code>); strukturę tworzy skrypt <code>docs/schema.sql</code> (dane przykładowe wprowadza wyłącznie generator przez API).</p>
+
   <div class="erd-container">
     <svg width="680" height="230" viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg">
       <!-- Users Table -->
@@ -287,7 +343,7 @@ python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --cou
       <text x="258" y="74" fill="#1e293b" font-size="9.5">🏷️ name: VARCHAR(100)</text>
       <text x="258" y="90" fill="#1e293b" font-size="9.5">📉 min_value: REAL</text>
       <text x="258" y="106" fill="#1e293b" font-size="9.5">📈 max_value: REAL</text>
-      <text x="258" y="122" fill="#1e293b" font-size="9.5">🎨 color, unit: VARCHAR</text>
+      <text x="258" y="122" fill="#1e293b" font-size="9.5">🎨 color, icon, unit: VARCHAR</text>
 
       <!-- Sensors Table -->
       <rect x="250" y="150" width="180" height="75" rx="5" fill="#f8fafc" stroke="#059669" stroke-width="1.5"/>
@@ -312,50 +368,71 @@ python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --cou
       <line x1="340" y1="135" x2="340" y2="150" stroke="#475569" stroke-width="1.5"/>
       <line x1="430" y1="75" x2="480" y2="75" stroke="#475569" stroke-width="1.5"/>
       <line x1="430" y1="180" x2="460" y2="180" stroke="#475569" stroke-width="1.5"/>
-      <line x1="460" y1="180" x2="460" y2="120" stroke="#475569" stroke-width="1.5"/>
-      <line x1="460" y1="120" x2="480" y2="120" stroke="#475569" stroke-width="1.5"/>
+      <line x1="460" y1="180" x2="460" y2="105" stroke="#475569" stroke-width="1.5"/>
+      <line x1="460" y1="105" x2="480" y2="105" stroke="#475569" stroke-width="1.5"/>
+
+      <!-- Relation Labels -->
+      <text x="112" y="125" fill="#475569" font-size="8">1:N</text>
+      <text x="347" y="147" fill="#475569" font-size="8">1:N</text>
+      <text x="436" y="70" fill="#475569" font-size="8">1:N</text>
+      <text x="452" y="175" fill="#475569" font-size="8">1:N</text>
     </svg>
+    <p style="font-size: 8pt; color: #64748b; margin: 6px 0 0 0;">
+      users 1:N user_tokens · series 1:N sensors (ON DELETE CASCADE) · series 1:N measurements (ON DELETE CASCADE) · sensors 1:N measurements (ON DELETE SET NULL)
+    </p>
   </div>
 
-  <p><strong>Charakterystyka relacji i indeksowania (Wymóg T4):</strong></p>
-  <ul>
-    <li><code>users</code> &rarr; <code>user_tokens</code> (1:N): Kaskadowe unieważnianie wszystkich sesji w razie usunięcia konta.</li>
-    <li><code>series</code> &rarr; <code>sensors</code> (1:N): Usunięcie serii kaskadowo usuwa przypisane do niej czujniki.</li>
-    <li><code>series</code> &rarr; <code>measurements</code> (1:N): Usunięcie serii kaskadowo kasuje powiązane wyniki (wymóg kontraktu).</li>
-    <li><code>sensors</code> &rarr; <code>measurements</code> (1:N): <strong>Wyrejestrowanie czujnika nie usuwa pomiarów</strong> – klucz obcy posiada więz <code>ON DELETE SET NULL</code>, dzięki czemu zebrana dotąd telemetria pozostaje trwale w bazie.</li>
-    <li><strong>Indeks kompozytowy <code>ix_measurements_series_timestamp</code>:</strong> Indeks na kolumnach <code>(series_id, timestamp)</code> zapewnia logarytmiczny czas wyszukiwania odczytów dla filtrów <code>series</code>, <code>from</code> oraz <code>to</code>.</li>
-  </ul>
+  <p><strong>Opis tabel i relacji:</strong></p>
+  <ol>
+    <li><strong><code>users</code></strong> – konta administratorów; hasło wyłącznie jako skrót <strong>Argon2id</strong>.</li>
+    <li><strong><code>user_tokens</code></strong> – aktywne sesje Bearer (ważność 24 h), relacja <code>ON DELETE CASCADE</code> z kontem; wylogowanie trwale usuwa token.</li>
+    <li><strong><code>series</code></strong> – serie pomiarowe z ograniczeniem <code>CHECK (min_value &lt; max_value)</code>; usunięcie serii kaskadowo usuwa jej czujniki i pomiary (zgodnie z kontraktem API).</li>
+    <li><strong><code>sensors</code></strong> – zarejestrowane czujniki przypisane do serii (<code>ON DELETE CASCADE</code>); klucz API przechowywany jest <strong>wyłącznie jako skrót SHA-256</strong> (64 znaki hex).</li>
+    <li><strong><code>measurements</code></strong> – niezmiennicze odczyty telemetryczne; wyrejestrowanie czujnika zachowuje jego pomiary (<code>sensor_id → NULL</code>, <code>ON DELETE SET NULL</code>), usunięcie serii usuwa je kaskadowo.</li>
+    <li><strong>Indeksy wydajnościowe:</strong> <code>ix_measurements_series_timestamp ON measurements(series_id, timestamp)</code> (kluczowy dla zapytań <code>GET /api/measurements?series=…&amp;from=…&amp;to=…</code>), <code>ix_measurements_timestamp</code>, <code>ix_sensors_api_key_hash</code> (autoryzacja <code>X-API-Key</code>), <code>ix_user_tokens_token</code> (weryfikacja sesji).</li>
+  </ol>
+  <div class="page-break"></div>
 
-  <h2>5. Opis Elementów Bezpieczeństwa (T5, B3)</h2>
+  <h2>5. Elementy Bezpieczeństwa (T5, B3)</h2>
 
   <div class="security-card">
-    <h3>5.1. Bezpieczne Przechowywanie Haseł: Algorytm Argon2id</h3>
-    <p><strong>Gdzie w kodzie:</strong> <code>backend/app/security.py</code> (funkcje <code>hash_password</code>, <code>verify_password</code>, <code>verify_dummy_password</code>) oraz <code>backend/app/routers/auth.py</code>.</p>
-    <p><strong>Przed czym chroni:</strong> Chroni przed atakami siłowymi (brute-force) i atakami słownikowymi przy użyciu akceleratorów GPU/ASIC w razie wycieku bazy danych. Argon2id łączy odporność na ataki pamięciowe oraz ataki czasowe.</p>
-    <p><strong>Ochrona przed wyliczaniem użytkowników (Timing Attacks):</strong> Gdy użytkownik poda nieistniejący login, serwer wykonuje weryfikację hasła pozornego (dummy password), uniemożliwiając odgadnięcie poprawnych loginów na podstawie czasu odpowiedzi serwera.</p>
+    <h3 style="margin-top: 0;">5.1. Hasła haszowane Algorytmem Argon2id</h3>
+    <ul>
+      <li><strong>Gdzie w kodzie:</strong> <code>backend/app/security.py</code> (funkcje <code>hash_password</code>, <code>verify_password</code>, <code>verify_dummy_password</code>) oraz router logowania <code>backend/app/routers/auth.py</code>.</li>
+      <li><strong>Przed czym chroni:</strong> przed atakami słownikowymi i siłowymi (w tym na klastrach GPU/ASIC) w przypadku wycieku bazy danych – Argon2id jest funkcją <em>memory-hard</em>, zwycięzcą Password Hashing Competition, odporną również na ataki kanałem czasowym.</li>
+      <li><strong>Dodatkowa ochrona:</strong> przy logowaniu się nieistniejącym loginem serwer wykonuje weryfikację hasła wobec stałego skrótu „pozornego” (<code>verify_dummy_password</code>), co ujednolica czas odpowiedzi i uniemożliwia wyliczanie istniejących kont (user enumeration).</li>
+    </ul>
   </div>
 
   <div class="security-card">
-    <h3>5.2. Ochrona Kluczy API Czujników: Haszowanie SHA-256</h3>
-    <p><strong>Gdzie w kodzie:</strong> <code>backend/app/security.py</code> (funkcje <code>generate_sensor_api_key</code>, <code>hash_api_key</code>), <code>backend/app/routers/sensors.py</code> oraz <code>backend/app/routers/measurements.py</code>.</p>
-    <p><strong>Przed czym chroni:</strong> Chroni przed przejęciem tożsamości czujników IoT i wstrzykiwaniem sfałszowanych pomiarów przez osoby z dostępem do zrzutu bazy danych.</p>
-    <p><strong>Zasada działania:</strong> Podczas rejestracji generowany jest 43-znakowy klucz kryptograficzny (<code>secrets.token_urlsafe(32)</code>), który wyświetlany jest administratorowi <strong>wyłącznie jednorazowo</strong>. W bazie zapisywany jest wyłącznie skrót SHA-256 (64 hex). Przy każdym zapytaniu serwer haszuje przesłany nagłówek <code>X-API-Key</code> i porównuje skróty.</p>
+    <h3 style="margin-top: 0;">5.2. Klucze API Czujników: Jednorazowy Podgląd i Haszowanie SHA-256</h3>
+    <ul>
+      <li><strong>Gdzie w kodzie:</strong> <code>backend/app/security.py</code> (funkcje <code>generate_api_key</code>, <code>hash_api_key</code>), <code>backend/app/routers/sensors.py</code> oraz <code>backend/app/routers/measurements.py</code>.</li>
+      <li><strong>Przed czym chroni:</strong> przed przejęciem tożsamości czujnika i fałszowaniem telemetrii miejskiej w razie nieautoryzowanego odczytu bazy danych.</li>
+      <li><strong>Zasada działania:</strong> przy rejestracji czujnika generowany jest kryptograficznie losowy klucz <code>secrets.token_urlsafe(32)</code> (43 znaki, spełnia minimalne 32 znaki z T5). Klucz jest wyświetlany administratorowi <strong>dokładnie jeden raz</strong> (panel admina i odpowiedź <code>201 Created</code>). W bazie zapisywany jest wyłącznie skrót <strong>SHA-256</strong>; przy każdym pomiarze serwer haszuje otrzymany nagłówek <code>X-API-Key</code> i porównuje jego skrót z bazą.</li>
+    </ul>
   </div>
 
   <h2>6. Rozszerzenia Kontraktu API</h2>
-  <ul>
-    <li><strong>Aktualizacja w czasie rzeczywistym przez WebSocket (<code>/ws/telemetry</code> – Punkty Dodatkowe):</strong> Każdy pomiar przesłany do API jest natychmiast rozsyłany do aktywnych subskrybentów WebSocket. Interfejs React nanosi nowe punkty na wykres bez potrzeby odpytywania serwera.</li>
-    <li><strong>Nagłówek Content-Security-Policy (CSP):</strong> Zaimplementowano rygorystyczny nagłówek CSP (<code>default-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'</code>) chroniący przed atakami XSS i clickjackingiem.</li>
-  </ul>
+  <ol>
+    <li><strong>Transmisja na żywo przez WebSocket (<code>/ws/telemetry</code>, punkty dodatkowe +3):</strong> przy każdym poprawnym zapisie <code>POST /api/measurements</code> serwer asynchronicznie rozsyła pomiar do połączonych klientów; wykres i tabela aktualizują się natychmiast bez odpytywania serwera.</li>
+    <li><strong>Globalny nagłówek <code>Content-Security-Policy</code></strong> (oraz <code>X-Content-Type-Options: nosniff</code>): <code>default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' ws: wss: https:; font-src 'self' data: https://cdn.jsdelivr.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'</code> – ochrona przed XSS i clickjackingiem (domena <code>cdn.jsdelivr.net</code> wymagana wyłącznie dla Swagger UI pod <code>/docs</code>).</li>
+    <li><strong>CI w GitHub Actions (punkty dodatkowe +2):</strong> trójstopniowy pipeline uruchamiany przy push/PR – testy Pytest na macierzy Python 3.11/3.12/3.14, kompilacja i typecheck frontendu (Node 20), weryfikacja wdrożenia oficjalnymi testami kontraktu <code>zai-tests.mjs</code> (etap E1).</li>
+  </ol>
 
   <h2>7. Deklaracja Użycia Narzędzi Sztucznej Inteligencji (AI)</h2>
-  <p>Zgodnie z zasadami realizacji projektu ZAI 26Z deklaruję korzystanie z asystenta sztucznej inteligencji <strong>Antigravity (Google DeepMind)</strong> w trybie pair programming do:</p>
-  <ol>
-    <li>Pomocy przy projektowaniu modularnej architektury FastAPI i modeli SQLAlchemy.</li>
-    <li>Generowania wyczerpujących testów jednostkowych i integracyjnych w bibliotece Pytest (96 testów).</li>
-    <li>Weryfikacji zgodności dostępności interfejsu z normami WCAG 2.2 AA (audyt Lighthouse: 100/100).</li>
-  </ol>
-  <p><em>Jako autor projektu oświadczam, że cały kod został przeze mnie sprawdzony, przetestowany i wdrożony, i biorę za niego pełną odpowiedzialność.</em></p>
+  <p>Zgodnie z zasadami realizacji projektu ZAI 26Z:</p>
+  <ul>
+    <li><strong>Zastosowane narzędzie:</strong> asystent programistyczny Antigravity (Google DeepMind) w trybie pair programming.</li>
+    <li><strong>Zakres wykorzystania:</strong>
+      <ol>
+        <li>Konsultacja architektury modułowej FastAPI oraz modeli bazodanowych SQLAlchemy.</li>
+        <li>Generowanie przypadków testowych w Pytest (obsługa błędów RFC 9457, walidacja granic przedziałów serii).</li>
+        <li>Audyt kryteriów dostępności WCAG 2.2 AA (rozróżnianie serii kształtami geometrycznymi, obsługa klawiatury, kontrast kolorów).</li>
+      </ol>
+    </li>
+    <li><strong>Oświadczenie:</strong> cały oddany kod, konfiguracja oraz dokumentacja zostały przeze mnie zweryfikowane, przetestowane i wdrożone; ponoszę pełną odpowiedzialność za działanie i bezpieczeństwo aplikacji.</li>
+  </ul>
 
 </body>
 </html>
