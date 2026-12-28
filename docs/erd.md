@@ -26,7 +26,7 @@ erDiagram
     series {
         int id PK "Klucz główny serii"
         string name "Nazwa serii pomiarowej"
-        float min_value "Wartość minimalna (CHECK < max_value)"
+        float min_value "Wartość minimalna (min < max)"
         float max_value "Wartość maksymalna"
         string color "Kolor serii HEX (#RRGGBB)"
         string icon "Opcjonalna ikona graficzna"
@@ -78,7 +78,7 @@ Zarządza sesjami administratora i tokenami Bearer.
 ### 3. Tabela `series`
 Definiuje serie pomiarowe monitorowane przez punkt dowodzenia Straży Miejskiej Waterdeep.
 * `min_value` i `max_value` – dopuszczalne granice pomiarowe serii.
-* Ograniczenie spójności: `CHECK (min_value < max_value)`.
+* Ograniczenie spójności: przedział `min_value < max_value` egzekwowany jest na poziomie aplikacji (422 przy tworzeniu/edycji, 409 przy konflikcie z zapisanymi pomiarami); w skrypcie DDL `schema.sql` dodatkowo zadeklarowany jako `CHECK (min_value < max_value)`.
 * Relacje: **1:N** z tabelami `sensors` oraz `measurements`. Zgodnie z kontraktem API usunięcie serii (`DELETE /api/series/{id}`) kaskadowo usuwa wszystkie powiązane z nią czujniki oraz wyniki pomiarów.
 
 ### 4. Tabela `sensors`

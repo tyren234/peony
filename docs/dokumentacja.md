@@ -47,11 +47,14 @@ Aplikacja działa całodobowo na platformie **Azure App Service** (region *Swede
 ```bash
 git clone https://github.com/tyren234/peony.git
 cd peony
-python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uv venv .venv --python 3.14 && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+uv pip install -r requirements.txt
 cp .env.example .env        # domyślnie: admin / HasloAdministratora123!
 ./run.sh                    # kompletna aplikacja (SPA + API) pod http://localhost:8000
 ```
+
+> Alternatywnie (bez `uv`): `python3 -m venv .venv` + `pip install -r requirements.txt`.
+> Jeśli systemowy Python zgłasza brak `ensurepip` skorzystaj z `uv`, którego użyto w tym projekcie.
 
 Dostępne tryby:
 
@@ -64,7 +67,7 @@ Dostępne tryby:
 | `./run.sh --seed` / `--seed-only` | (Ponowne) zasilenie bazy danymi przykładowymi / tylko zasilenie i koniec |
 | `./run.sh --generator` | Emulator czujnika na żywo w osobnym terminalu |
 
-Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, przed startem serwera zasila ją **6 kanonicznymi seriami Waterdeep i 120 pomiarami przykładowymi (20 na serię) wyłącznie przez API** (wymóg F11). Seeder jest idempotentny – ponowne uruchomienie nie duplikuje danych.
+Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, przed startem serwera zasila ją **6 kanonicznymi seriami Waterdeep i 120 pomiarami przykładowymi (20 na serię) wyłącznie przez API** (wymóg F11). Ponowne uruchomienie seedera nie duplikuje serii (szuka ich po nazwie), ale rejestruje dla nich nowe czujniki i dołącza kolejnych 20 pomiarów na serię – w normalnej pracy ponowne zasilenie następuje tylko, gdy baza jest pusta.
 
 ### 3.3. Generator danych (emulator czujnika, F13 / T11)
 
@@ -106,7 +109,7 @@ Gdy serwer odrzuci pomiar (np. `422` za przekroczenie przedziału serii lub `401
 
 ## 4. Diagram ERD i Struktura Bazy Danych (T4, B4)
 
-System wykorzystuje relacyjną bazę **SQLite** (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik [waterdeep.db](../waterdeep.db)); strukturę tworzy skrypt [docs/schema.sql](schema.sql) (dane przykładowe wprowadza wyłącznie generator przez API).
+System wykorzystuje relacyjną bazę **SQLite** (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik [waterdeep.db](../waterdeep.db)); strukturę tabel tworzy automatycznie ORM przy starcie aplikacji (SQLAlchemy `create_all`), a równoważny skrypt DDL stanowi [docs/schema.sql](schema.sql) (dane przykładowe wprowadza wyłącznie generator przez API).
 
 ```mermaid
 erDiagram
@@ -158,7 +161,7 @@ erDiagram
 
 1. **`users`** – konta administratorów; hasło wyłącznie jako skrót **Argon2id**.
 2. **`user_tokens`** – aktywne sesje Bearer (ważność 24 h), relacja `ON DELETE CASCADE` z kontem; wylogowanie trwale usuwa token.
-3. **`series`** – serie pomiarowe z ograniczeniem `CHECK (min_value < max_value)`; usunięcie serii kaskadowo usuwa jej czujniki i pomiary (zgodnie z kontraktem API).
+3. **`series`** – serie pomiarowe z ograniczeniem `CHECK (min_value < max_value)`; usunięcie serii kaskadowo usuwa jej czujniki i pomiary.
 4. **`sensors`** – zarejestrowane czujniki przypisane do serii (`ON DELETE CASCADE`); klucz API przechowywany jest **wyłącznie jako skrót SHA-256** (64 znaki hex).
 5. **`measurements`** – niezmiennicze odczyty telemetryczne; wyrejestrowanie czujnika zachowuje jego pomiary (`sensor_id → NULL`, `ON DELETE SET NULL`), usunięcie serii usuwa je kaskadowo.
 6. **Indeksy wydajnościowe:** `ix_measurements_series_timestamp ON measurements(series_id, timestamp)` (kluczowy dla zapytań `GET /api/measurements?series=…&from=…&to=…`), `ix_measurements_timestamp`, `ix_sensors_api_key_hash` (autoryzacja `X-API-Key`), `ix_user_tokens_token` (weryfikacja sesji).

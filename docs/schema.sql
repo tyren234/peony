@@ -27,7 +27,6 @@ CREATE TABLE IF NOT EXISTS user_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS ix_user_tokens_token ON user_tokens (token);
-CREATE INDEX IF NOT EXISTS ix_user_tokens_user_id ON user_tokens (user_id);
 
 
 -- 3. Tabela serii pomiarowych (Wymogi F2, F4, F8)
@@ -42,8 +41,6 @@ CREATE TABLE IF NOT EXISTS series (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_series_min_lt_max CHECK (min_value < max_value)
 );
-
-CREATE INDEX IF NOT EXISTS ix_series_name ON series (name);
 
 
 -- 4. Tabela sensorów IoT (Wymogi F12, T5)

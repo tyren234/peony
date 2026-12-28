@@ -206,10 +206,11 @@
   <h3>3.2. Szybkie uruchomienie (<code>./run.sh</code>)</h3>
   <pre><code>git clone https://github.com/tyren234/peony.git
 cd peony
-python3 -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uv venv .venv --python 3.14 &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
+uv pip install -r requirements.txt
 cp .env.example .env        # domyślnie: admin / HasloAdministratora123!
 ./run.sh                    # kompletna aplikacja (SPA + API) pod http://localhost:8000</code></pre>
+  <p style="font-size: 8.5pt; color: #475569;"><em>Alternatywnie (bez <code>uv</code>): <code>python3 -m venv .venv</code> + <code>pip install -r requirements.txt</code>. Jeśli systemowy Python zgłasza brak <code>ensurepip</code> (np. Ubuntu), zainstaluj pakiet <code>python3-venv</code> lub skorzystaj z <code>uv</code>, którego użyto przy rozwoju tego projektu.</em></p>
   <table>
     <tr>
       <th style="width: 30%;">Polecenie</th>
@@ -240,7 +241,7 @@ cp .env.example .env        # domyślnie: admin / HasloAdministratora123!
       <td>Emulator czujnika na żywo w osobnym terminalu</td>
     </tr>
   </table>
-  <p>Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, przed startem serwera zasila ją <strong>6 kanonicznymi seriami Waterdeep i 120 pomiarami przykładowymi (20 na serię) wyłącznie przez API</strong> (wymóg F11). Seeder jest idempotentny – ponowne uruchomienie nie duplikuje danych.</p>
+  <p>Skrypt sam sprawdza stan bazy: jeśli jest mniej niż 3 serie lub 45 pomiarów, przed startem serwera zasila ją <strong>6 kanonicznymi seriami Waterdeep i 120 pomiarami przykładowymi (20 na serię) wyłącznie przez API</strong> (wymóg F11). Ponowne uruchomienie seedera nie duplikuje serii (szuka ich po nazwie), ale rejestruje dla nich nowe czujniki i dołącza kolejnych 20 pomiarów na serię – w normalnej pracy ponowne zasilenie następuje tylko, gdy baza jest pusta.</p>
   <h3>3.3. Generator danych (emulator czujnika, F13 / T11)</h3>
   <p>Narzędzie w <code>generator/cli.py</code> komunikuje się z serwerem <strong>wyłącznie</strong> przez HTTP <code>POST /api/measurements</code> z nagłówkiem <code>X-API-Key</code> (bezpośredni zapis do bazy jest niedopuszczalny, T11). Klucz API czujnika podaje się parametrem <code>--key</code> albo zmienną środowiskową <code>SENSOR_API_KEY</code> – <strong>nie jest zapisany na stałe w kodzie</strong>.</p>
   <pre><code># Pomiary na żywo (sinusoida, jeden pomiar co 2 sekundy):
@@ -314,7 +315,7 @@ python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --cou
   <div class="page-break"></div>
 
   <h2>4. Diagram ERD i Struktura Bazy Danych (T4, B4)</h2>
-  <p>System wykorzystuje relacyjną bazę <strong>SQLite</strong> (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik <code>waterdeep.db</code>); strukturę tworzy skrypt <code>docs/schema.sql</code> (dane przykładowe wprowadza wyłącznie generator przez API).</p>
+  <p>System wykorzystuje relacyjną bazę <strong>SQLite</strong> (zarówno lokalnie, jak i w wdrożeniu produkcyjnym – plik <code>waterdeep.db</code>); strukturę tabel tworzy automatycznie ORM przy starcie aplikacji (SQLAlchemy <code>create_all</code>), a równoważny skrypt DDL stanowi <code>docs/schema.sql</code> (dane przykładowe wprowadza wyłącznie generator przez API).</p>
 
   <div class="erd-container">
     <svg width="680" height="230" viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg">
@@ -386,7 +387,7 @@ python3 generator/cli.py --api http://localhost:8000 --key TWÓJ_KLUCZ_API --cou
   <ol>
     <li><strong><code>users</code></strong> – konta administratorów; hasło wyłącznie jako skrót <strong>Argon2id</strong>.</li>
     <li><strong><code>user_tokens</code></strong> – aktywne sesje Bearer (ważność 24 h), relacja <code>ON DELETE CASCADE</code> z kontem; wylogowanie trwale usuwa token.</li>
-    <li><strong><code>series</code></strong> – serie pomiarowe z ograniczeniem <code>CHECK (min_value &lt; max_value)</code>; usunięcie serii kaskadowo usuwa jej czujniki i pomiary (zgodnie z kontraktem API).</li>
+    <li><strong><code>series</code></strong> – serie pomiarowe z ograniczeniem <code>CHECK (min_value &lt; max_value)</code>; usunięcie serii kaskadowo usuwa jej czujniki i pomiary.</li>
     <li><strong><code>sensors</code></strong> – zarejestrowane czujniki przypisane do serii (<code>ON DELETE CASCADE</code>); klucz API przechowywany jest <strong>wyłącznie jako skrót SHA-256</strong> (64 znaki hex).</li>
     <li><strong><code>measurements</code></strong> – niezmiennicze odczyty telemetryczne; wyrejestrowanie czujnika zachowuje jego pomiary (<code>sensor_id → NULL</code>, <code>ON DELETE SET NULL</code>), usunięcie serii usuwa je kaskadowo.</li>
     <li><strong>Indeksy wydajnościowe:</strong> <code>ix_measurements_series_timestamp ON measurements(series_id, timestamp)</code> (kluczowy dla zapytań <code>GET /api/measurements?series=…&amp;from=…&amp;to=…</code>), <code>ix_measurements_timestamp</code>, <code>ix_sensors_api_key_hash</code> (autoryzacja <code>X-API-Key</code>), <code>ix_user_tokens_token</code> (weryfikacja sesji).</li>
